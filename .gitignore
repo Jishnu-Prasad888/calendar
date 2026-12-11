@@ -10,3 +10,7 @@ src-tauri/gen/
 *.tsbuildinfo
 .DS_Store
 Thumbs.db
+bin/
+frontend/dist/
+build/linux/appimage/build/
+.task/
