@@ -1,75 +1,87 @@
 # Clay Calendar
 
-A claymorphic Google Calendar desktop client built with Tauri, Rust, React, and TypeScript. It targets Windows and Linux.
+A fast desktop client for Google Calendar, built with [Wails v3](https://v3.wails.io) (Go) and React. It targets Linux first, and also builds for Windows and macOS. The release binary is about 15 MB and uses the system WebView.
 
 ### Note : THIS PROJECT IS MADE FOR PERSONAL USE BY ME EVERYTHING HERE IS AI GENERATED USE WITH CAUTION
 
 ## Features
 
-- Month, week, day, year, schedule, and four-day calendar views
-- Standard event creation, editing, deletion, recurrence, attendees, RSVP, reminders, privacy, and availability
-- Multiple Google accounts and calendars
-- Incremental bidirectional Calendar synchronization with an offline mutation queue
-- Read-only Google Tasks page
-- Keep-inspired local notes with nested checklists, undo/redo, colors, pinning, and archiving
-- Native popup reminders, system tray operation, and optional launch at startup
-- Configurable local clay theme with light, dark, and system modes
+- Google Calendar's layout and interactions:
+  - Day, week, month, year, schedule and custom N-day views.
+  - Drag to create, move and resize events.
+  - Quick-create card and full-page editor.
+  - Event cards with RSVP.
+  - "N more" day popovers and keyboard shortcuts (press `?`).
+- Event editing:
+  - Recurrence, including custom rules, with this / this and following / all scopes.
+  - Guests with permissions, plus invite, update and cancel e-mails.
+  - Google Meet, colors, multiple reminders, time zones, privacy and availability.
+  - Undo for saves and deletes.
+- Accounts and sync:
+  - Multiple Google accounts and calendars, with per-calendar visibility.
+  - Incremental two-way sync with an offline mutation queue.
+- A guided first-run sign-in: drop in the OAuth client file, then follow live progress through the browser sign-in, token exchange and first sync.
+- Tasks: Google Tasks lists with create, edit and complete.
+- Local notes in the style of Keep: checklists, colors, pinning and archive.
+- Desktop: native reminder notifications, tray icon, start at login and `.ics` drag-and-drop import.
+- Appearance: light, dark and system themes, accent color and background image.
 
-Calendar creation/sharing, Meet creation, attachments, free/busy assistance, appointment schedules, Workspace room discovery, and Tasks mutations are intentionally outside this project's scope.
+Notes are stored locally in SQLite and do not sync with Google Keep. Google's Keep API only serves Workspace domain administration.
 
-Notes are stored locally in SQLite and update immediately without polling. They do not sync with Google Keep: Google's official Keep API is limited to Workspace enterprise administration with domain-wide delegation and does not provide an update-note endpoint for a personal Keep-style client.
+## Google setup
 
-## Google Setup
+The first-run screen walks through this, with links to each Cloud Console page:
 
-1. Create or select a project in [Google Cloud Console](https://console.cloud.google.com/).
-2. Enable **Google Calendar API** and **Google Tasks API**.
-3. Configure the OAuth consent screen. Testing mode is sufficient for personal use, but every account must be added under **Test users**.
-4. Add these scopes:
-   - `openid`, `email`, and `profile`
-   - `https://www.googleapis.com/auth/calendar`
-   - `https://www.googleapis.com/auth/tasks.readonly`
-5. Create an OAuth client with application type **Desktop app**.
-6. Open **Settings > Google accounts**, paste the client ID and client secret, and save them before connecting an account.
+1. Create a project in [Google Cloud Console](https://console.cloud.google.com/projectcreate).
+2. Enable the **Google Calendar API** and the **Google Tasks API**.
+3. Configure the consent screen. Testing mode is fine for personal use, but add every account you sign in with as a **test user**.
+4. Create an OAuth client of type **Desktop app** and download its JSON file.
+5. Drop the file onto the app, or paste the client ID and secret.
 
-For packaged or preconfigured builds, the client ID can optionally be supplied as a build-time default:
-
-```bash
-export GOOGLE_CLIENT_ID="your-client-id.apps.googleusercontent.com"
-npm run tauri dev
-```
-
-The desktop client ID is public and is stored in the app's local preferences. The client secret is stored in Windows Credential Manager or Linux Secret Service and is never returned to React after saving. No API key is needed. A value supplied through `GOOGLE_CLIENT_ID` is only the initial client-ID default and can be changed later in Settings without rebuilding. `.env.example` documents the optional variable; the app does not automatically load `.env` files.
-
-OAuth runs in the system browser using S256 PKCE, CSRF state, and a temporary `127.0.0.1` callback. Refresh tokens are stored in Windows Credential Manager or Linux Secret Service. Access tokens remain in Rust memory and are never sent to React.
+The app requests `openid`, `email`, `profile`, `https://www.googleapis.com/auth/calendar` and `https://www.googleapis.com/auth/tasks`. Sign-in uses the system browser with PKCE and a loopback redirect. Tokens and the client secret are stored in the system keyring and never reach the web view.
 
 ## Development
 
-Prerequisites are Node.js, npm, Rust, and the [Tauri system dependencies](https://v2.tauri.app/start/prerequisites/) for the host platform. Linux also needs a running Secret Service provider such as GNOME Keyring or KeePassXC Secret Service integration.
+You need Go 1.26+, Node.js 22+, and the Wails CLI (`go install github.com/wailsapp/wails/v3/cmd/wails3@latest`).
+
+Linux also needs:
+
+- GTK 3 and WebKitGTK 4.1 development packages:
+  - Debian/Ubuntu: `libgtk-3-dev libwebkit2gtk-4.1-dev`
+  - Fedora: `gtk3-devel webkit2gtk4.1-devel`
+- A Secret Service provider, such as GNOME Keyring or KeePassXC.
 
 ```bash
-npm install
-npm run tauri dev
+wails3 dev            # app with hot reload
+wails3 build          # release binary in bin/
+wails3 task check     # go vet, go test, and the frontend checks
 ```
 
-Run all source-level quality checks with:
+The Taskfile builds Linux with `-tags gtk3`. On systems with GTK 4 and WebKitGTK 6.0, pass `EXTRA_TAGS=` to use Wails' GTK 4 backend.
+
+Frontend-only work runs without Go. `cd frontend && npm run dev`, then open `http://127.0.0.1:9245/?demo`, uses an in-memory demo backend. Use `?demo=first-run` to try the onboarding flow.
+
+## Packaging
 
 ```bash
-npm run check
+wails3 package        # .deb, .rpm and AppImage on Linux
 ```
-
-## Packaging Commands
-
-```bash
-npm run build:linux
-npm run build:windows
-```
-
-`build:linux` produces AppImage and Debian bundles. `build:windows` cross-compiles an NSIS installer from Linux using `cargo-xwin`; it requires the additional LLVM, NSIS, Windows Rust target, and `cargo-xwin` prerequisites documented by Tauri. MSI creation requires a Windows host and is not included.
 
 ## Architecture
 
-Rust owns OAuth, secrets, Google HTTP requests, synchronization, SQLite, offline mutations, reminders, and desktop lifecycle. React communicates through typed Tauri commands and never receives tokens. Outside Tauri, the frontend uses a deterministic in-memory demo adapter for interface development and tests.
+The Go side (`main.go`, `service.go`, `desktop.go` and `internal/`) owns:
 
-SQLite is stored in the platform application-data directory. Google sync tokens are persisted per account and resource. Invalid tokens trigger a controlled full resynchronization; mutations use client-generated IDs and ETag preconditions to avoid duplicate writes and detect conflicts.
+- OAuth and the keyring.
+- Google HTTP calls.
+- Sync and the offline queue.
+- SQLite.
+- Reminders, the tray and autostart.
 
-Closing the window hides the app to the tray. Explicitly choosing **Quit** ends background synchronization and reminders. Popup reminders use event overrides or Google calendar defaults and are deduplicated across restarts.
+The React frontend calls the generated bindings in `frontend/bindings` and listens for backend events:
+
+- `sync-state-changed`
+- `data-changed`
+- `auth-progress`
+- `open-event`
+
+Data lives in the same directory the earlier Tauri build used, so existing local data carries over.

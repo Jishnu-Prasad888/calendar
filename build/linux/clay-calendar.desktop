@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=clay-calendar
+Exec=clay-calendar
+Icon=clay-calendar
+Categories=Office;Calendar;
+Terminal=false
+Keywords=wails
+Version=1.0
+StartupNotify=false
