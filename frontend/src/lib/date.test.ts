@@ -3,8 +3,8 @@ import type { CalendarEvent } from '../domain';
 import {
   dateKey,
   eventBounds,
-  initialScrollMinutes,
   isLongEvent,
+  openingScrollMinutes,
   shiftDate,
   viewRange,
 } from './date';
@@ -78,9 +78,41 @@ describe('date ranges', () => {
     );
   });
 
-  it('starts the grid scrolled a little before now', () => {
-    expect(initialScrollMinutes(wednesday)).toBe(15 * 60 + 10 - 120);
-    expect(initialScrollMinutes(new Date(2026, 9, 21, 0, 30))).toBe(0);
+  describe('opening scroll position', () => {
+    const viewport = 12 * 60;
+    const scroll = (now: Date, events: [Date, Date][] = []) =>
+      openingScrollMinutes(
+        now,
+        viewport,
+        events.map(([start, end]) => ({ start, end })),
+      );
+
+    it('keeps the current time in view all day', () => {
+      for (let hour = 0; hour < 24; hour++) {
+        const top = scroll(at(hour));
+        expect(top).toBeGreaterThanOrEqual(0);
+        expect(top).toBeLessThanOrEqual(hour * 60);
+        expect(top + viewport).toBeGreaterThan(hour * 60);
+      }
+      expect(scroll(at(14))).toBe(10 * 60);
+    });
+
+    it('stays put when an event is already visible', () => {
+      expect(scroll(at(14), [[at(15), at(16)]])).toBe(10 * 60);
+    });
+
+    it('moves towards the nearest event that is out of view', () => {
+      expect(
+        scroll(at(14), [
+          [at(2), at(3)],
+          [at(8), at(9)],
+        ]),
+      ).toBe(8 * 60 + 30);
+    });
+
+    it('never gives up the current time to show an event', () => {
+      expect(scroll(at(21), [[at(1), at(2)]])).toBe(9 * 60 + 45);
+    });
   });
 });
 

@@ -310,6 +310,7 @@ export type BackendEvents = {
   'data-changed': string[];
   'app-error': string;
   'tray-action': string;
+  'window-shown': string;
   'open-event': {
     accountId?: string;
     calendarId?: string;

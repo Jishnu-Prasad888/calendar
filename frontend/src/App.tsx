@@ -152,6 +152,7 @@ export function App() {
   if (!visited.has(page)) setVisited(new Set(visited).add(page));
   const [view, setView] = useState<CalendarView>('week');
   const [date, setDate] = useState(() => startOfDay(new Date()));
+  const [scrollRequest, setScrollRequest] = useState(0);
   const [sidebarOpen, setSidebarOpen] = useState(
     () => window.innerWidth > 1000,
   );
@@ -270,6 +271,12 @@ export function App() {
   const onTray = useEffectEvent((action: string) => {
     if (action === 'new-event') openEditorForNew(nextHalfHour(new Date()));
   });
+  const onWindowShown = useEffectEvent(() => {
+    // Don't move the calendar under an open editor or card.
+    if (overlay) return;
+    setDate(startOfDay(new Date()));
+    setScrollRequest((value) => value + 1);
+  });
   const onOpenEvent = useEffectEvent((data: { eventId?: string } | null) => {
     if (!data?.eventId) return;
     setPage('calendar');
@@ -282,6 +289,7 @@ export function App() {
       ipc.on('data-changed', (value) => onDataChanged(value)),
       ipc.on('app-error', (value) => onAppError(value)),
       ipc.on('tray-action', (value) => onTray(value)),
+      ipc.on('window-shown', () => onWindowShown()),
       ipc.on('open-event', (value) => onOpenEvent(value)),
     ];
     return () => offs.forEach((off) => off());
@@ -471,6 +479,7 @@ export function App() {
     setPage('calendar');
     setOverlay(undefined);
     setDate(startOfDay(new Date()));
+    setScrollRequest((value) => value + 1);
   };
   const showDay = (day: Date) => {
     setPage('calendar');
@@ -1320,6 +1329,7 @@ export function App() {
               draftColor={draftColor}
               draftTitle={draftTitle}
               hourHeight={hourHeight}
+              scrollRequest={scrollRequest}
               dimPast={preferences.dimPastEvents}
               showWeekNumbers={preferences.showWeekNumbers}
               defaultMinutes={preferences.defaultEventMinutes}

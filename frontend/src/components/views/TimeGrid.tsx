@@ -1,7 +1,7 @@
 import { useNow } from '../../hooks/useNow';
+import { useScrollToNow } from '../../hooks/useScrollToNow';
 import {
   memo,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -54,6 +54,8 @@ type TimeGridProps = ViewHandlers & {
   defaultMinutes: number;
   calendarColor: (calendarId: string) => string;
   selectedEventId?: string;
+  /** Changing this scrolls back to the current time. */
+  scrollRequest: number;
 };
 
 const SNAP = 15;
@@ -112,6 +114,7 @@ export const TimeGrid = memo(function TimeGrid({
   defaultMinutes,
   calendarColor,
   selectedEventId,
+  scrollRequest,
   onCreate,
   onOpen,
   onMove,
@@ -125,18 +128,6 @@ export const TimeGrid = memo(function TimeGrid({
   const [allDayExpanded, setAllDayExpanded] = useState(false);
   const minutePx = hourHeight / 60;
 
-  // Open a little before the current time, as Google Calendar does.
-  const firstDayKey = days.length > 0 ? dateKey(days[0]) : '';
-  useLayoutEffect(() => {
-    const element = scroller.current;
-    if (!element) return;
-    const current = new Date();
-    const minutes = Math.max(0, current.getHours() * 60 - 90);
-    element.scrollTop = Math.min(minutes, 7 * 60) * minutePx;
-    // Only on first mount and when the hour height changes.
-  }, [minutePx]);
-  void firstDayKey;
-
   const { timed, long } = useMemo(() => {
     const timedEvents: CalendarEvent[] = [];
     const longEvents: CalendarEvent[] = [];
@@ -146,6 +137,14 @@ export const TimeGrid = memo(function TimeGrid({
     }
     return { timed: timedEvents, long: longEvents };
   }, [events]);
+
+  useScrollToNow(
+    scroller,
+    timed,
+    minutePx,
+    days.map(dateKey).join(),
+    scrollRequest,
+  );
 
   // Live preview of the drag: the moved event or the new draft.
   const preview = useMemo((): {

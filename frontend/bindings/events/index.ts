@@ -38,3 +38,8 @@ export const SyncStateChanged = "sync-state-changed";
  */
 export const TrayAction = "tray-action";
 
+/**
+ * Name of the custom event "window-shown".
+ */
+export const WindowShown = "window-shown";
+

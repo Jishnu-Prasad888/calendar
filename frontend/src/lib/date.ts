@@ -208,14 +208,47 @@ export function shiftDate(
   }
 }
 
-const SCROLL_LEAD_MINUTES = 60;
+const DAY_MINUTES = 24 * 60;
+/** Space kept between the current time and the edge of the grid. */
+const NOW_MARGIN = 45;
+/** How much of an event has to show for it to count as visible. */
+const EVENT_PEEK = 30;
 
-/** Minutes from midnight that a time grid should first scroll to. */
-export function initialScrollMinutes(now: Date): number {
-  return Math.max(
-    0,
-    now.getHours() * 60 + now.getMinutes() - SCROLL_LEAD_MINUTES - 60,
-  );
+/**
+ * Minutes from midnight that a time grid should first scroll to. The current
+ * time sits a third of the way down. If that shows no events, the grid moves
+ * towards the nearest one as far as the current time can stay visible.
+ */
+export function openingScrollMinutes(
+  now: Date,
+  viewport: number,
+  events: readonly { start: Date; end: Date }[],
+): number {
+  const current = now.getHours() * 60 + now.getMinutes();
+  const clamp = (value: number) =>
+    Math.max(0, Math.min(value, DAY_MINUTES - viewport));
+  const base = clamp(current - viewport / 3);
+  const margin = Math.min(NOW_MARGIN, viewport / 3);
+
+  let shift: number | undefined;
+  for (const { start, end } of events) {
+    const top = start.getHours() * 60 + start.getMinutes();
+    const bottom = Math.min(
+      DAY_MINUTES,
+      top + (end.getTime() - start.getTime()) / 60_000,
+    );
+    const peek = Math.min(EVENT_PEEK, bottom - top);
+    let needed = 0;
+    if (bottom - peek < base) needed = bottom - peek - base;
+    else if (top + peek > base + viewport)
+      needed = top + peek - base - viewport;
+    if (shift === undefined || Math.abs(needed) < Math.abs(shift))
+      shift = needed;
+  }
+  if (!shift) return base;
+  const earliest = current + margin - viewport;
+  const latest = current - margin;
+  return clamp(Math.max(earliest, Math.min(base + shift, latest)));
 }
 
 /** Rounds a date to the nearest step minutes. */

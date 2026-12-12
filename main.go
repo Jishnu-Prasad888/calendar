@@ -37,6 +37,7 @@ func init() {
 	application.RegisterEvent[model.AuthProgress]("auth-progress")
 	application.RegisterEvent[map[string]any]("open-event")
 	application.RegisterEvent[string]("tray-action")
+	application.RegisterEvent[string]("window-shown")
 }
 
 func main() {
