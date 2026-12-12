@@ -40,9 +40,14 @@ func (d *Desktop) ShowWindow() {
 	if d.window == nil {
 		return
 	}
+	wasHidden := !d.window.IsVisible()
 	d.window.UnMinimise()
 	d.window.Show()
 	d.window.Focus()
+	if wasHidden {
+		// Lets the calendar return to the current time, as on a fresh start.
+		d.Emit("window-shown", "")
+	}
 }
 
 func (d *Desktop) SetRunInBackground(enabled bool) {

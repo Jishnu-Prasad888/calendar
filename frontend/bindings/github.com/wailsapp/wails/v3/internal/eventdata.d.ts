@@ -18,6 +18,7 @@ declare module "@wailsio/runtime" {
             "open-event": { [_ in string]?: any } | null;
             "sync-state-changed": model$0.SyncState;
             "tray-action": string;
+            "window-shown": string;
         }
     }
 }
