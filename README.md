@@ -4,6 +4,8 @@ A fast desktop client for Google Calendar, built with [Wails v3](https://v3.wail
 
 ### Note : THIS PROJECT IS MADE FOR PERSONAL USE BY ME EVERYTHING HERE IS AI GENERATED USE WITH CAUTION
 
+![Week view with a full schedule and the current time marked](assets/screenshots/week.png)
+
 ## Features
 
 - Google Calendar's layout and interactions:
@@ -27,6 +29,22 @@ A fast desktop client for Google Calendar, built with [Wails v3](https://v3.wail
 - Appearance: light, dark and system themes, accent color and background image.
 
 Notes are stored locally in SQLite and do not sync with Google Keep. Google's Keep API only serves Workspace domain administration.
+
+## Screenshots
+
+| Event card with RSVP | Full event editor |
+| --- | --- |
+| ![Event card showing guests, location and Yes, No and Maybe buttons](assets/screenshots/event-details.png) | ![Full-page editor for a new event](assets/screenshots/editor.png) |
+
+| Month view | Dark theme |
+| --- | --- |
+| ![Month view of December 2026](assets/screenshots/month.png) | ![Week view in the dark theme](assets/screenshots/week-dark.png) |
+
+| First-run sign-in | Tasks |
+| --- | --- |
+| ![Welcome screen shown on first run](assets/screenshots/sign-in.png) | ![Tasks page with an open and a completed task](assets/screenshots/tasks.png) |
+
+The screenshots use made-up demo data.
 
 ## Google setup
 
